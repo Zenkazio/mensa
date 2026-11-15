@@ -209,15 +209,20 @@ try {
   assert(doc().querySelectorAll('#menus .meal-name').length === 4 &&
     [...doc().querySelectorAll('#menus .meal-name')].every((node) => node.textContent.includes('vegan')), 'Dietary multiselect applies across week');
   const beforeExclusions = win().requests.length;
+  assert(doc().querySelector('#additive-options input[data-code="A1"]').checked, 'Allergen codes start selected, which means shown');
+  assert(doc().querySelector('#additive-count').textContent === 'Keine ausgeblendet', 'No codes hidden by default');
+  assert(doc().querySelector('#clear-additives').disabled, 'Reset is disabled while nothing is hidden');
   doc().querySelector('#additive-options input[data-code="A1"]').click();
   await ready();
   assert(!doc().querySelector('#menus .meal-card') &&
     doc().querySelector('#menus .message h3').textContent === 'Keine passenden Abendangebote',
-    'Additive exclusions empty the weekly grid with a weekly empty state');
-  assert(doc().querySelector('#additive-options input[data-code="A1"]').checked, 'Excluded code stays available');
+    'Deselecting a code empties the weekly grid with a weekly empty state');
+  assert(!doc().querySelector('#additive-options input[data-code="A1"]').checked, 'Hidden code stays listed, unchecked');
+  assert(doc().querySelector('#additive-count').textContent === '1 ausgeblendet', 'Hidden code count is announced');
   doc().querySelector('#clear-additives').click();
   await ready();
   assert(doc().querySelectorAll('#menus .meal-name').length === 4, 'Reset restores filtered weekly meals');
+  assert(doc().querySelector('#additive-options input[data-code="A1"]').checked, 'Reset re-selects all codes');
   assert(win().requests.length === beforeExclusions, 'Weekly exclusions reuse cached raw responses');
   doc().querySelector('input[name="price-category"][value="employee"]').click();
   assert([...doc().querySelectorAll('#menus .meal-prices')].every((node) => node.textContent.includes('4,90')), 'Selected price applies across week');

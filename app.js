@@ -450,22 +450,24 @@ function renderAdditiveOptions(meals) {
       }
     }
   }
-  // Keep excluded codes available even when another date/cafeteria has no dishes
-  // carrying them, so a user can always undo an exclusion.
+  // Keep hidden codes listed even when another date/cafeteria has no dishes
+  // carrying them, so a user can always re-select them.
   for (const code of excludedCodes) {
     if (!options.has(code)) options.set(code, codeLabels.get(code) || code);
   }
   codeLabels = options;
   const focusedCode = document.activeElement?.dataset.code;
   const container = $('additive-options');
-  container.replaceChildren(element('legend', 'sr-only', 'Gerichte mit diesen Codes ausblenden'));
+  container.replaceChildren(element('legend', 'sr-only', 'Gerichte mit abgewählten Codes ausblenden'));
   for (const [code, description] of [...options].sort(([a], [b]) =>
     a.localeCompare(b, 'de', { numeric: true }))) {
     const label = element('label', 'additive-option');
     const input = element('input');
     input.type = 'checkbox';
     input.dataset.code = code;
-    input.checked = excludedCodes.has(code);
+    // Selected = shown, like the repeat filter: deselecting a code hides
+    // the dishes carrying it.
+    input.checked = !excludedCodes.has(code);
     label.append(input, element('span', '', description === code ? code : `${code} · ${description}`));
     container.append(label);
     if (focusedCode === code) input.focus({ preventScroll: true });
@@ -654,7 +656,7 @@ $('dietary-filter').addEventListener('change', (event) => {
 $('additive-options').addEventListener('change', (event) => {
   const { code } = event.target.dataset;
   if (!codeLabels.has(code)) return;
-  event.target.checked ? excludedCodes.add(code) : excludedCodes.delete(code);
+  event.target.checked ? excludedCodes.delete(code) : excludedCodes.add(code);
   saveExcludedCodes();
   if (canteens.length) loadMenus();
 });

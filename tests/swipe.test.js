@@ -213,7 +213,7 @@ try {
   assert(JSON.stringify(currentNames()) === JSON.stringify([91,92].map(eveningName)), 'Numeric additive codes supported');
   doc().querySelector('.cafeteria-chip[data-id="1"]').click();
   await ready();
-  assert(doc().querySelector('#additive-options input[data-code="2"]').checked, 'Excluded code retained when cafeteria is hidden');
+  assert(doc().querySelector('#additive-options input[data-code="2"]').checked === false, 'Hidden code stays listed, unchecked, when its cafeteria is hidden');
   doc().querySelector('#clear-additives').click();
   doc().querySelector('.cafeteria-chip[data-id="1"]').click();
   await ready();
@@ -385,7 +385,7 @@ try {
   await load(savedFixture);
   assert(!doc().querySelector('#dietary-filter input:checked'), 'Empty dietary selection is restored');
   assert(doc().querySelector('input[name="price-category"]:checked').value === 'guest', 'Price category is restored');
-  assert(doc().querySelector('#additive-options input[data-code="A1"]')?.checked, 'Excluded code is restored even when absent from meals');
+  assert(doc().querySelector('#additive-options input[data-code="A1"]')?.checked === false, 'Hidden code is restored unchecked even when absent from meals');
   doc().querySelector('#dietary-filter input[value="vegan"]').click();
   doc().querySelector('input[name="price-category"][value="employee"]').click();
   doc().querySelector('#clear-additives').click();
