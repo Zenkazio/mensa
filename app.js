@@ -249,6 +249,12 @@ function updateFilterStatus() {
   if (canteens.length) {
     parts.push(`${canteens.length - hidden.size} / ${canteens.length} Mensen`);
   }
+  if (priceCategory !== 'student') parts.push(`Preise: ${priceCategories[priceCategory].label}`);
+  if (dietarySelection.size < Object.keys(dietaryLabels).length) {
+    parts.push(dietarySelection.size
+      ? `nur ${[...dietarySelection].map((type) => dietaryLabels[type]).join(', ')}`
+      : 'keine Ernährungsart');
+  }
   if (excludedCodes.size) parts.push(`${excludedCodes.size} Codes ausgeblendet`);
   if (hiddenRepeats.size) parts.push(repeatedHiddenLabel());
   $('filter-status').textContent = parts.join(' · ') || 'wird geladen …';
@@ -343,6 +349,23 @@ function renderMealPrice(container, prices) {
 const detailDialog = element('dialog', 'meal-picker picker-detail');
 detailDialog.setAttribute('aria-label', 'Gericht und Allergene');
 document.body.append(detailDialog);
+
+// A click on the backdrop targets the dialog itself. Clicking the empty padding
+// around the card counts too, but clicks on the card must not close it, and a
+// text selection that ends outside the card must not close it either.
+let backdropPress = false;
+detailDialog.addEventListener('pointerdown', (event) => {
+  backdropPress = event.target === detailDialog;
+});
+detailDialog.addEventListener('click', (event) => {
+  const pressed = backdropPress;
+  backdropPress = false;
+  if (!pressed || event.target !== detailDialog) return;
+  const card = detailDialog.querySelector('.meal-card')?.getBoundingClientRect();
+  const insideCard = card && event.clientX >= card.left && event.clientX <= card.right &&
+    event.clientY >= card.top && event.clientY <= card.bottom;
+  if (!insideCard) detailDialog.close();
+});
 
 function showMealDetails(meal, calendarEntry) {
   const close = element('button', 'picker-close', '×');
@@ -645,12 +668,14 @@ $('price-category').addEventListener('change', (event) => {
   document.querySelectorAll('.meal-prices').forEach((container) => {
     renderMealPrice(container, priceSources.get(container));
   });
+  updateFilterStatus();
 });
 $('dietary-filter').addEventListener('change', (event) => {
   const { value, checked } = event.target;
   if (!Object.hasOwn(dietaryLabels, value)) return;
   checked ? dietarySelection.add(value) : dietarySelection.delete(value);
   try { localStorage.setItem(DIETARY_STORAGE_KEY, JSON.stringify([...dietarySelection])); } catch { /* Optional preference only. */ }
+  updateFilterStatus();
   if (canteens.length) loadMenus();
 });
 $('additive-options').addEventListener('change', (event) => {

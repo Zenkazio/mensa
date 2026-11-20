@@ -34,13 +34,13 @@ export function mealTitleCodes(meal) {
 // flag, so these are matched by cafeteria name plus a distinctive phrase of the
 // dish title. The list is curated from the week of 2026-11-09 (KW46) and only
 // covers the dishes checked there; extend it after inspecting a week's data.
-// Phrases must be distinctive: on 2026-11-12 Siedepunkt also served a plain
-// "Blumenkohlschnitzel mit Kohlrabi-Erbsengemüse", which is a different dish.
+// Match the recurring part of a title, not the whole dish: Siedepunkt's salad
+// variation came with Blumenkohlschnitzel one week and with Hähnchennuggets the
+// next, so "Bunte Salatvariation" catches both and later variants. The phrase
+// must still be narrow enough not to swallow the regular daily dishes.
 export const repeatedDishes = [
-  { key: 'siedepunkt-salat-blumenkohl', canteen: 'Mensa Siedepunkt', phrase: 'dazu Blumenkohlschnitzel',
-    label: 'Bunte Salatvariation mit Blumenkohlschnitzel' },
-  { key: 'siedepunkt-salat-haehnchennuggets', canteen: 'Mensa Siedepunkt', phrase: 'dazu Hähnchennuggets',
-    label: 'Bunte Salatvariation mit Hähnchennuggets' },
+  { key: 'siedepunkt-salatvariation', canteen: 'Mensa Siedepunkt', phrase: 'Bunte Salatvariation',
+    label: 'Bunte Salatvariation' },
   { key: 'neue-mensa-softeis', canteen: 'Neue Mensa', phrase: 'Kleines Softeis in der Waffel',
     label: 'Kleines Softeis in der Waffel' },
   { key: 'alte-mensa-salattheke', canteen: 'Alte Mensa', phrase: 'unsere Salattheke',

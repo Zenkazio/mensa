@@ -17,12 +17,14 @@
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="./" aria-label="mensa. Startseite">mensa<span class="brand-dot">.</span></a>
-        <span class="header-location">Speiseplan · Dresden & Umgebung</span>
+        <span class="header-location"><span class="location-prefix">Speiseplan · </span>Dresden &amp; Umgebung</span>
+        <a class="header-source" href="https://www.studentenwerk-dresden.de/mensen/speiseplan/" target="_blank" rel="noopener noreferrer"><span class="source-prefix">Daten &amp; Bilder: </span>Studentenwerk Dresden <span class="source-arrow" aria-hidden="true">↗</span></a>
         <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dunkelmodus" aria-pressed="false" title="Dunklen Modus aktivieren">
           <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14A8.5 8.5 0 0 1 10 4 8.5 8.5 0 1 0 20 14Z"/></svg>
           <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         </button>
       </div>
+      <p class="header-disclaimer">Ein unabhängiger Speiseplan. Angaben ohne Gewähr. Preise und Verfügbarkeit können sich ändern.</p>
     </header>
     <main class="container">
       <h1 class="sr-only">Mensa-Speiseplan</h1>
@@ -45,6 +47,30 @@
                   <button id="toggle-all" class="text-button" type="button" disabled>Alle abwählen</button>
                 </div>
                 <div id="cafeteria-options" class="cafeteria-options"><span class="filter-loading">Mensen werden geladen …</span></div>
+              </section>
+              <section class="filter-group" aria-labelledby="price-heading" aria-describedby="price-hint">
+                <div class="filter-group-head">
+                  <h3 id="price-heading" class="filter-group-title">Preise</h3>
+                </div>
+                <p id="price-hint">Preisgruppe, die auf den Gerichtekarten steht.</p>
+                <fieldset id="price-category" class="price-category">
+                  <legend class="sr-only">Preiskategorie</legend>
+                  <label><input type="radio" name="price-category" value="student" checked><span>Student</span></label>
+                  <label><input type="radio" name="price-category" value="employee"><span>Bediensteter</span></label>
+                  <label><input type="radio" name="price-category" value="guest"><span>Gäste</span></label>
+                </fieldset>
+              </section>
+              <section class="filter-group" aria-labelledby="dietary-heading" aria-describedby="dietary-hint">
+                <div class="filter-group-head">
+                  <h3 id="dietary-heading" class="filter-group-title">Ernährungsart</h3>
+                </div>
+                <p id="dietary-hint">Mehrfachauswahl. Vegetarisch und vegan sind getrennte Gruppen. Fleisch/Fisch enthält auch Gerichte ohne vegetarische oder vegane Kennzeichnung des Studentenwerks.</p>
+                <fieldset id="dietary-filter" class="dietary-options">
+                  <legend class="sr-only">Ernährungsarten auswählen</legend>
+                  <label title="Fleisch/Fisch und nicht vegetarisch gekennzeichnete Gerichte"><input type="checkbox" name="dietary-filter" value="meat" aria-label="Fleisch/Fisch und nicht vegetarisch gekennzeichnete Gerichte" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4c3 2 3 7 0 11s-8 6-12 4S2 12 5 8 15 1 19 4Z"/><path d="M15 6c2 1 2 4 0 6s-5 3-7 1 0-5 2-6 3-2 5-1Z"/><circle cx="12" cy="9" r="1"/></svg></span></label>
+                  <label title="Vegetarische Gerichte ohne vegane Gerichte"><input type="checkbox" name="dietary-filter" value="vegetarian" aria-label="Vegetarische Gerichte ohne vegane Gerichte" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 8 2 2c3 3-7 11-13 11 0-6 8-16 11-13Z"/><path d="m16 8 1-5m0 5 5-1m-4 0 3-4M8 13l3 3m0-7 3 3"/></svg></span></label>
+                  <label title="Vegane Gerichte"><input type="checkbox" name="dietary-filter" value="vegan" aria-label="Vegane Gerichte" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3C9 2 3 7 5 14c2 7 14 6 15-11Z"/><path d="M3 22 16 8m-7 8-1-5m5 1 4 1"/></svg></span></label>
+                </fieldset>
               </section>
               <section class="filter-group" aria-labelledby="repeat-heading" aria-describedby="repeat-hint">
                 <div class="filter-group-head">
@@ -70,19 +96,6 @@
             </div>
           </details>
           <div class="quick-filters">
-            <fieldset id="price-category" class="price-category">
-              <legend class="sr-only">Preiskategorie</legend>
-              <label><input type="radio" name="price-category" value="student" checked><span>Student</span></label>
-              <label><input type="radio" name="price-category" value="employee"><span>Bediensteter</span></label>
-              <label><input type="radio" name="price-category" value="guest"><span>Gäste</span></label>
-            </fieldset>
-            <fieldset id="dietary-filter" class="dietary-options" aria-describedby="dietary-hint">
-              <legend class="sr-only">Ernährungsarten auswählen</legend>
-              <label title="Fleisch/Fisch und nicht vegetarisch gekennzeichnete Gerichte"><input type="checkbox" name="dietary-filter" value="meat" aria-label="Fleisch/Fisch und nicht vegetarisch gekennzeichnete Gerichte" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4c3 2 3 7 0 11s-8 6-12 4S2 12 5 8 15 1 19 4Z"/><path d="M15 6c2 1 2 4 0 6s-5 3-7 1 0-5 2-6 3-2 5-1Z"/><circle cx="12" cy="9" r="1"/></svg></span></label>
-              <label title="Vegetarische Gerichte ohne vegane Gerichte"><input type="checkbox" name="dietary-filter" value="vegetarian" aria-label="Vegetarische Gerichte ohne vegane Gerichte" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 8 2 2c3 3-7 11-13 11 0-6 8-16 11-13Z"/><path d="m16 8 1-5m0 5 5-1m-4 0 3-4M8 13l3 3m0-7 3 3"/></svg></span></label>
-              <label title="Vegane Gerichte"><input type="checkbox" name="dietary-filter" value="vegan" aria-label="Vegane Gerichte" checked><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 3C9 2 3 7 5 14c2 7 14 6 15-11Z"/><path d="M3 22 16 8m-7 8-1-5m5 1 4 1"/></svg></span></label>
-            </fieldset>
-            <span id="dietary-hint" class="sr-only">Mehrfachauswahl. Vegetarisch und vegan sind getrennte Gruppen. Fleisch/Fisch enthält auch Gerichte ohne vegetarische oder vegane Kennzeichnung des Studentenwerks.</span>
             <label class="meal-period">
               <input id="evening-switch" type="checkbox" role="switch" aria-label="Abendmenüs statt Mittagsmenüs anzeigen">
               <span class="period-highlight" aria-hidden="true"></span>
@@ -107,6 +120,5 @@
       </section>
       <noscript><div class="message"><h3>Bitte JavaScript aktivieren</h3><p>Die Speisepläne werden direkt von der offiziellen API geladen. Dafür benötigt dein Browser JavaScript.</p><a href="https://www.studentenwerk-dresden.de/mensen/speiseplan/">Zum offiziellen Speiseplan</a></div></noscript>
     </main>
-    <footer class="site-footer"><div class="footer-inner"><a class="brand footer-brand" href="./">mensa<span class="brand-dot">.</span></a><a href="https://www.studentenwerk-dresden.de/mensen/speiseplan/" target="_blank" rel="noopener noreferrer">Daten & Bilder: Studentenwerk Dresden <span aria-hidden="true">↗</span></a></div><p class="footer-disclaimer">Ein unabhängiger Speiseplan. Angaben ohne Gewähr. Preise und Verfügbarkeit können sich ändern.</p></footer>
   </body>
 </html>

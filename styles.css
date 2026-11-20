@@ -14,11 +14,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .skip-link{position:fixed;top:-60px;left:20px;background:var(--strong-bg);color:var(--on-strong);padding:12px;z-index:5}.skip-link:focus{top:10px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .site-header{border-bottom:1px solid var(--line);background:var(--paper)}
-.header-inner,.container,.footer-inner,.footer-disclaimer{max-width:1240px;margin:auto}
+.header-inner,.header-disclaimer,.container{max-width:1240px;margin:auto}
 .header-inner{height:55px;display:flex;align-items:center;gap:18px;padding:0 8px}
 .brand{display:inline-flex;align-items:center;gap:0;text-decoration:none;font-family:'Manrope',sans-serif;font-weight:800;letter-spacing:-1.5px;font-size:28px}
 .brand-dot{color:var(--accent)}
 .header-location{font-size:14px;color:var(--muted)}
+.header-source{font-size:14px;color:var(--muted);text-decoration:none;white-space:nowrap}
+.header-source:hover{color:var(--ink);text-decoration:underline}
+.source-arrow{margin-left:5px}
+.header-disclaimer{font-size:11px;line-height:1.5;color:var(--muted);padding:0 8px 7px;text-align:right}
 .theme-toggle{margin-left:auto;flex-shrink:0;display:grid;place-items:center;width:36px;height:36px;padding:7px;border:1px solid var(--line);border-radius:50%;background:var(--white);color:var(--ink)}
 .theme-toggle:hover{background:var(--surface);border-color:var(--muted)}
 .theme-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -42,7 +46,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .day-button.is-today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .filter-toolbar{position:relative;border-top:1px solid var(--line)}
 .quick-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:0 12px 10px}
-.price-category,.dietary-options{display:flex;min-width:0;margin:0;padding:3px;border:1px solid var(--line);border-radius:24px;background:var(--surface)}
+.price-category,.dietary-options{display:flex;flex-wrap:wrap;min-width:0;margin:0;padding:3px;border:1px solid var(--line);border-radius:24px;background:var(--surface)}
 .price-category label,.dietary-options label{position:relative;cursor:pointer}
 .price-category input,.dietary-options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .price-category span,.dietary-options span{display:block;padding:5px 10px;border-radius:20px;font-size:14px;font-weight:600;color:var(--muted);transition:background .2s,color .2s}
@@ -155,12 +159,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .canteen-empty{font-size:14px;color:var(--muted);padding:22px;background:var(--surface);border-radius:8px;line-height:1.8}
 .skeleton{height:340px;border-radius:11px;background:linear-gradient(110deg,var(--surface) 20%,var(--mint-soft) 45%,var(--surface) 70%);background-size:200% 100%;animation:shimmer 1.8s infinite}
 @keyframes shimmer{to{background-position:-200% 0}}
-.site-footer{border-top:1px solid var(--line);padding:25px 8px;background:var(--white)}
-.footer-inner{display:flex;align-items:center;gap:20px}
-.footer-brand{font-size:25px}
-.footer-inner>a:last-child{margin-left:auto;font-size:14px;color:var(--muted);text-decoration:none}
-.footer-inner>a:last-child span{margin-left:5px}
-.footer-disclaimer{font-size:14px;color:var(--muted);padding-top:13px;line-height:1.7}
 .meal-picker{width:min(660px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--white);color:var(--ink);overflow-y:auto;overscroll-behavior:contain}
 .meal-picker::backdrop{background:#000000a6;backdrop-filter:blur(5px)}
 .picker-close{flex-shrink:0;border:1px solid var(--line);border-radius:50%;width:40px;height:40px;background:var(--white);color:var(--ink);font-size:26px}
@@ -176,9 +174,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   .meal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .tom-stream .meal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:760px){
+  .location-prefix,.source-prefix{display:none}
+}
 @media(max-width:560px){
   :root{--meal-gap:2px}
-  .header-inner{height:49px;gap:12px;padding:0 2px}
+  .header-inner{height:49px;gap:8px;padding:0 2px}
+  .header-location{display:none}
+  .header-source{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .source-arrow{display:none}
+  .header-disclaimer{padding:0 2px 6px;text-align:left}
   .brand{font-size:25px}
   .container{padding:0 2px}
   .controls{margin-top:10px}
@@ -200,9 +205,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   .meal-card .price-label,.meal-card .other-price{font-size:13px}
   .meal-card .meal-calendar-button,.meal-card .meal-notes{font-size:13px}
   .meal-card .sold-out,.meal-card .no-photo span{font-size:13px}
-  .site-footer{padding:24px 2px}
-  .footer-inner{flex-wrap:wrap;gap:8px 13px}
-  .footer-inner>a:last-child{margin-left:0;flex-basis:100%;margin-top:7px}
   .message{padding:25px 17px}
   .meal-picker{padding:16px}
 }

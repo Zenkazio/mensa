@@ -1,4 +1,4 @@
-import { dietaryCategory, mealTitleCodes, matchesMealFilters, cleanMealName } from '../meal-filters.js';
+import { dietaryCategory, mealTitleCodes, matchesMealFilters, cleanMealName, repeatedDishKey } from '../meal-filters.js';
 
 const output = document.querySelector('#output');
 const frame = document.querySelector('#preview');
@@ -32,6 +32,15 @@ try {
     dietaryCategory({ notes: [null, 'Menü ist vegan möglich'] }) === 'meat', 'Exact provider dietary labels only');
   assert(matchesMealFilters({ name: 'Pasta (A1)', notes: ['Menü ist vegan'] }, new Set(['vegan']), new Set(['A'])),
     'Pure filter uses whole codes, not substrings');
+  const siedepunkt = { name: 'Mensa Siedepunkt' };
+  assert(repeatedDishKey(siedepunkt, { name: 'Bunte Salatvariation, dazu Blumenkohlschnitzel (A, A1)' }) === 'siedepunkt-salatvariation' &&
+    repeatedDishKey(siedepunkt, { name: 'Bunte Salatvariation, dazu Hähnchennuggets (C)' }) === 'siedepunkt-salatvariation' &&
+    repeatedDishKey(siedepunkt, { name: 'Bunte Salatvariation, dazu Gemüsestreifen' }) === 'siedepunkt-salatvariation',
+    'Salad variation repeat matches the recurring title, not one week\u2019s side dish');
+  assert(repeatedDishKey(siedepunkt, { name: 'Blumenkohlschnitzel mit Kohlrabi-Erbsengemüse' }) === undefined,
+    'A normal daily dish is not treated as a repeat');
+  assert(repeatedDishKey({ name: 'Neue Mensa' }, { name: 'Bunte Salatvariation, dazu Blumenkohlschnitzel' }) === undefined,
+    'Repeats stay bound to their cafeteria');
   pass('Provider classification and title-code parser boundary cases');
 
   const [html, css] = await Promise.all([
@@ -99,6 +108,23 @@ try {
   assert(!win().testRequests.some((url) => url.includes('/canteens/2/')), 'Hidden cafeteria excluded');
   pass('Default Tom-View, hidden cafeteria and mobile weekday strip');
 
+  // Everything non-redundant from the removed footer lives in the header, and the
+  // price and dietary controls belong to the filter disclosure, not the view row.
+  assert(!doc().querySelector('.site-footer') && !doc().querySelector('.footer-brand'), 'The footer is gone');
+  const header = doc().querySelector('.site-header');
+  const sourceLink = header.querySelector('.header-inner .header-source');
+  assert(sourceLink?.getAttribute('href') === 'https://www.studentenwerk-dresden.de/mensen/speiseplan/' &&
+    sourceLink.getAttribute('target') === '_blank' && sourceLink.textContent.includes('Studentenwerk Dresden'),
+    'Provider link moved onto the header line');
+  assert(header.querySelector('.header-disclaimer')?.textContent.includes('Angaben ohne Gewähr'),
+    'Disclaimer stays visible in the header');
+  const filterContent = doc().querySelector('.filter-content');
+  assert(filterContent.querySelector('#price-category') && filterContent.querySelector('#dietary-filter'),
+    'Price and dietary groups live inside the filter disclosure');
+  assert(!doc().querySelector('.quick-filters #price-category, .quick-filters #dietary-filter'),
+    'Price and dietary groups left the quick filter row');
+  pass('Footer removed; provider link and disclaimer in the header; price and dietary groups in the filter panel');
+
   const content = doc().querySelector('.meal-content');
   assert(win().getComputedStyle(content).overflowY === 'hidden', 'Browse cards are not scroll containers');
   assert(content.scrollHeight <= content.clientHeight + 1, 'Preview fits inside card');
@@ -123,6 +149,26 @@ try {
   }
   detail.querySelector('button').click();
   await wait();
+  // Clicking the blurred backdrop closes the dialog, clicking the card does not.
+  previewCard.click();
+  const cardRect = detail.querySelector('.meal-card').getBoundingClientRect();
+  const press = (target, x, y) => target.dispatchEvent(new (win()).PointerEvent('pointerdown', {
+    bubbles: true, pointerId: 3, pointerType: 'mouse', isPrimary: true, clientX: x, clientY: y
+  }));
+  const click = (target, x, y) => target.dispatchEvent(new (win()).MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+  press(detail, 1, 1);
+  click(detail, cardRect.left + 5, cardRect.top + 5);
+  assert(detail.open, 'A press that ends on the card keeps the dialog open');
+  press(detail, 1, 1);
+  click(detail, 1, 1);
+  assert(!detail.open, 'A click on the backdrop around the card closes the dialog');
+  previewCard.click();
+  press(detail.querySelector('.meal-card'), cardRect.left + 5, cardRect.top + 5);
+  click(detail, 1, 1);
+  assert(detail.open, 'A text selection that ends outside the card keeps the dialog open');
+  press(detail, 1, 1);
+  click(detail, 1, 1);
+  assert(!detail.open, 'A new backdrop press closes the dialog again');
   for (const target of [previewCard.querySelector('.meal-photo'), previewCard.querySelector('.meal-name'), previewCard]) {
     target.click();
     assert(detail.open, 'Photo, text and card background open the details popup');
@@ -218,11 +264,24 @@ try {
   doc().querySelector('.cafeteria-chip[data-id="1"]').click();
   await ready();
   assert(win().testRequests.length === requestsBeforeDietChanges, 'Additive changes reuse raw cached menus');
-  for (const width of [320,390,768,1200]) {
+  for (const width of [320, 360, 390, 560, 768, 1200]) {
     frame.width = width;
     await wait(100);
     assert(doc().documentElement.scrollWidth <= width, `Dietary controls fit ${width}px viewport`);
-    const controls = [...doc().querySelectorAll('.quick-filters > fieldset,.quick-filters > .meal-period')];
+    const headerItems = ['#theme-toggle', '.brand', '.header-location', '.header-source']
+      .map((selector) => doc().querySelector(selector))
+      .filter((node) => win().getComputedStyle(node).display !== 'none');
+    for (const node of headerItems) {
+      const rect = node.getBoundingClientRect();
+      assert(rect.left >= 0 && rect.right <= width, `Header item ${node.className || node.id} fits ${width}px`);
+    }
+    for (let i = 0; i < headerItems.length; i++) {
+      for (let j = i + 1; j < headerItems.length; j++) {
+        const a = headerItems[i].getBoundingClientRect(), b = headerItems[j].getBoundingClientRect();
+        assert(a.right <= b.left + .5 || b.right <= a.left + .5, `Header items do not overlap at ${width}px`);
+      }
+    }
+    const controls = [...doc().querySelectorAll('.quick-filters > *')];
     for (let i = 0; i < controls.length; i++) {
       for (let j = i + 1; j < controls.length; j++) {
         const a = controls[i].getBoundingClientRect(), b = controls[j].getBoundingClientRect();
@@ -248,7 +307,7 @@ try {
   await load(repeatFixtures);
   const repeatInput = () => doc().querySelector('#repeat-options input[data-key="neue-mensa-softeis"]');
   const repeatNames = () => [...doc().querySelectorAll('#menus .meal-name')].map((node) => node.textContent);
-  assert(doc().querySelectorAll('#repeat-options input').length === 4, 'Four curated repeat dishes are offered');
+  assert(doc().querySelectorAll('#repeat-options input').length === 3, 'Three curated repeat dishes are offered');
   assert([...doc().querySelectorAll('#repeat-options input')].every((input) => input.checked),
     'Curated repeats are shown by default');
   assert(repeatNames().some((name) => name.startsWith('Kleines Softeis')), 'Daily repeat is in the grid');

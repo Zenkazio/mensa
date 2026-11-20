@@ -106,8 +106,12 @@ try {
     day.setAttribute('aria-pressed', 'true');
     day.textContent = 'Heute';
     doc().querySelector('#week-days').append(day);
+    // Price and dietary pills live in the filter disclosure; open it so their
+    // rendered colors are checked instead of skipped.
+    doc().querySelector('.filter-panel').open = true;
     for (const node of [doc().body, card, day, card.querySelector('.diet-badge'),
-      doc().querySelector('.price-category span')]) contrast(node);
+      doc().querySelector('.price-category span'), doc().querySelector('.header-disclaimer'),
+      doc().querySelector('.header-source'), doc().querySelector('.filter-group>p')]) contrast(node);
     for (const options of doc().querySelectorAll('.dietary-options')) {
       for (const input of options.querySelectorAll('input')) {
         for (let i = 0; i < 2; i++) {
