@@ -1,4 +1,4 @@
-import { createMealCalendar } from '../calendar.js';
+import { createCalendar } from '../calendar.js';
 
 const output = document.querySelector('#output');
 const frame = document.querySelector('#preview');
@@ -19,30 +19,41 @@ try {
   const sample = { meal: { name: 'Pasta, Spinat; Käse\\Kräuter\nBEGIN:VALARM' },
     canteen: { name: 'Mensa Ä', address: 'Straße 1, Dresden' } };
   const calendarCases = [
-    ['2026-01-15', '20260115T163000Z', '20260115T180000Z'],
-    ['2026-07-15', '20260715T153000Z', '20260715T170000Z'],
-    ['2026-03-28', '20260328T163000Z', '20260328T180000Z'],
-    ['2026-03-29', '20260329T153000Z', '20260329T170000Z'],
-    ['2026-10-24', '20261024T153000Z', '20261024T170000Z'],
-    ['2026-10-25', '20261025T163000Z', '20261025T180000Z'],
-    ['2028-02-29', '20280229T163000Z', '20280229T180000Z'],
-    ['2026-12-31', '20261231T163000Z', '20261231T180000Z']
+    ['2026-01-15', '20260115T163000Z', '20260115T173000Z'],
+    ['2026-07-15', '20260715T153000Z', '20260715T163000Z'],
+    ['2026-03-28', '20260328T163000Z', '20260328T173000Z'],
+    ['2026-03-29', '20260329T153000Z', '20260329T163000Z'],
+    ['2026-10-24', '20261024T153000Z', '20261024T163000Z'],
+    ['2026-10-25', '20261025T163000Z', '20261025T173000Z'],
+    ['2028-02-29', '20280229T163000Z', '20280229T173000Z'],
+    ['2026-12-31', '20261231T163000Z', '20261231T173000Z']
   ];
   for (const [date, start, end] of calendarCases) {
-    const ics = createMealCalendar({ ...sample, date }, new Date('2026-01-01T00:00:00Z'));
+    const ics = createCalendar([{ ...sample, date }], new Date('2026-01-01T00:00:00Z'));
     const unfolded = ics.replace(/\r\n /g, '');
-    assert(unfolded.includes(`DTSTART:${start}\r\n`) && unfolded.includes(`DTEND:${end}\r\n`), 'Berlin 17:30–19:00 on ' + date);
+    assert(unfolded.includes(`DTSTART:${start}\r\n`) && unfolded.includes(`DTEND:${end}\r\n`), 'Berlin 17:30–18:30 on ' + date);
     assert(unfolded.includes('DTSTAMP:20260101T000000Z\r\n'), 'Calendar creation timestamp');
     assert(unfolded.includes('SUMMARY:Pasta\\, Spinat\\; Käse\\\\Kräuter\\nBEGIN:VALARM\r\n'), 'Meal title escaped safely');
     assert(unfolded.includes('LOCATION:Mensa Ä\\, Straße 1\\, Dresden\r\n'), 'Cafeteria name and address');
     assert(!unfolded.includes('\r\nBEGIN:VALARM'), 'Text cannot inject calendar components');
     assert(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n') && ics.endsWith('END:VCALENDAR\r\n'), 'Standard calendar envelope');
   }
+  const week = createCalendar([
+    { ...sample, date: '2026-07-15' },
+    { ...sample, meal: { name: 'Zweites Gericht' }, date: '2026-07-16', canteen: { name: 'Mensa B' } }
+  ], new Date('2026-01-01T00:00:00Z')).replace(/\r\n /g, '');
+  assert((week.match(/\r\nBEGIN:VEVENT\r\n/g) || []).length === 2, 'One file holds one event per card');
+  const uids = [...week.matchAll(/UID:(\S+)@mensa/g)].map((match) => match[1]);
+  assert(uids.length === 2 && uids[0] !== uids[1], 'Each event gets its own UID');
+  assert(week.includes('SUMMARY:Zweites Gericht\r\n') && week.includes('LOCATION:Mensa B\r\n'), 'Every event keeps its own title and location');
+  let emptyRejected = false;
+  try { createCalendar([]); } catch (error) { emptyRejected = error instanceof RangeError; }
+  assert(emptyRejected, 'An empty weekly calendar is rejected');
   const longTitle = 'Käse 🍝, Kräuter; '.repeat(20);
-  const folded = createMealCalendar({ ...sample, meal: { name: longTitle }, date: '2026-07-15' });
+  const folded = createCalendar([{ ...sample, meal: { name: longTitle }, date: '2026-07-15' }]);
   assert(folded.split('\r\n').every((line) => new TextEncoder().encode(line).length <= 75), 'Calendar lines folded at 75 UTF-8 octets');
   assert(folded.replace(/\r\n /g, '').includes('SUMMARY:' + longTitle.replace(/,/g, '\\,').replace(/;/g, '\\;') + '\r\n'), 'Unicode title preserved through folding');
-  pass('Calendar format, safe title/location text, Unicode folding and Berlin summer/winter/DST times');
+  pass('Calendar format, multiple events with unique UIDs, safe title/location text, Unicode folding and Berlin summer/winter/DST times');
 
   const [html, css] = await Promise.all([
     fetch('../index.html').then((response) => response.text()),
@@ -162,26 +173,34 @@ try {
   assert(new Set(ids).size === ids.length, 'Repeated cafeterias have unique accessible IDs');
   pass('Flat weekly grid, day/cafeteria/station labels, no weekend requests, year boundary, evening-only data, hidden cafeterias, concurrency and unique IDs');
 
+  // The single download is a desktop affordance; check it where it is visible.
+  frame.width = 1200;
+  await ready();
   const firstCalendar = doc().querySelector('#menus .meal-calendar-button');
-  assert(firstCalendar && firstCalendar.getAttribute('aria-label').includes('2026-12-28'), 'Calendar button labels the meal date');
-  assert(firstCalendar.textContent === 'zum Kalender hinzufügen' && firstCalendar.querySelector('svg'), 'Visible calendar button with calendar icon');
-  firstCalendar.click();
+  assert(!firstCalendar, 'Individual calendar buttons are gone');
+  const weekCalendar = doc().querySelector('#menus .week-calendar-button');
+  assert(weekCalendar && weekCalendar.getAttribute('aria-label') === 'alle Termine dieser Woche als Kalenderdatei herunterladen',
+    'One calendar button announces the whole week');
+  assert(weekCalendar.textContent === 'Woche zum Kalender hinzufügen' && weekCalendar.querySelector('svg'), 'Weekly calendar button with calendar icon');
+  assert(weekCalendar.previousElementSibling?.classList.contains('meal-grid'), 'Weekly calendar button sits below the cards');
+  weekCalendar.click();
   const imported = (await win().calendarBlob.text()).replace(/\r\n /g, '');
-  assert(win().calendarDownloads[0].name === 'mensa-2026-12-28.ics', 'Download uses the corresponding day');
+  assert(win().calendarDownloads.length === 1 && win().calendarDownloads[0].name === 'mensa-2026-12-28.ics', 'Download is a single file named for the Monday');
   assert(win().calendarBlob.type === 'text/calendar;charset=utf-8', 'Calendar MIME type');
-  assert(imported.includes('SUMMARY:2026-12-28 Abendangebot vegan\r\n'), 'Clicked meal is the event title');
-  assert(imported.includes('LOCATION:Selected A\\, Campus\r\n'), 'Clicked cafeteria is event location');
-  assert(imported.includes('DTSTART:20261228T163000Z\r\n') && imported.includes('DTEND:20261228T180000Z\r\n'), 'Clicked day uses 17:30–19:00 Berlin');
-  assert(!doc().querySelector('.picker-detail').open, 'Calendar click does not open meal details');
+  assert((imported.match(/\r\nBEGIN:VEVENT\r\n/g) || []).length === 8, 'Every weekly card is one event in the single file');
+  assert(imported.includes('SUMMARY:2026-12-28 Abendangebot vegan\r\n'), 'Meals keep their titles as event titles');
+  assert(imported.includes('LOCATION:Selected A\\, Campus\r\n'), 'Each event keeps its cafeteria');
+  assert(imported.includes('DTSTART:20261228T163000Z\r\n') && imported.includes('DTEND:20261228T173000Z\r\n'), 'Weekly events use 17:30–18:30 Berlin');
+  assert(imported.indexOf('DTSTART:20261228T163000Z') < imported.indexOf('DTSTART:20261229T163000Z'), 'Events follow the week order');
   const previewCard = doc().querySelector('#menus .meal-preview');
   previewCard.focus();
   previewCard.dispatchEvent(new (win()).KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   const detailsDialog = doc().querySelector('.picker-detail');
-  assert(detailsDialog.open && detailsDialog.querySelector('.meal-calendar-button'), 'Calendar button also available in full details');
-  detailsDialog.querySelector('.meal-calendar-button').click();
-  assert(win().calendarDownloads.length === 2 && detailsDialog.open, 'Details calendar download preserves dialog');
+  assert(detailsDialog.open && !detailsDialog.querySelector('.meal-calendar-button') && !detailsDialog.querySelector('.week-calendar-button'), 'Details dialog has no calendar button of its own');
   detailsDialog.querySelector('.picker-close').click();
-  pass('Calendar buttons download the selected meal/date/location without triggering card details');
+  pass('A single weekly calendar download replaces the per-card calendar buttons');
+  frame.width = 390;
+  await ready();
 
   const failureNote = doc().querySelector('.tom-stream.is-week > .canteen-empty');
   assert(failureNote && failureNote.textContent.includes('1 Speiseplan konnte nicht geladen werden'), 'Partial failure remains visible');
@@ -291,9 +310,15 @@ try {
       assert(weekHeight === 400, 'Week-mode cards keep their 400px height at ' + width);
     }
     const content = doc().querySelector('.meal-content');
-    const calendar = content.querySelector('.meal-calendar-button');
-    assert(calendar.getBoundingClientRect().bottom <= content.getBoundingClientRect().bottom, 'Calendar button fits inside card at ' + width);
-    assert(content.scrollHeight <= content.clientHeight + 1, 'Calendar action does not overflow card at ' + width);
+    assert(content.scrollHeight <= content.clientHeight + 1, 'Week-mode card content does not overflow at ' + width);
+    const weekCalendar = doc().querySelector('#menus .week-calendar-button');
+    if (mobile) {
+      assert(win().getComputedStyle(weekCalendar).display === 'none', 'Weekly calendar button is hidden on phones at ' + width);
+    } else {
+      assert(win().getComputedStyle(weekCalendar).display === 'inline-flex' &&
+        weekCalendar.getBoundingClientRect().top >= doc().querySelector('#menus .meal-grid').getBoundingClientRect().bottom &&
+        weekCalendar.getBoundingClientRect().right <= width, 'Weekly calendar button stays below the cards at ' + width);
+    }
     layoutSwitch.click();
     await ready();
   }

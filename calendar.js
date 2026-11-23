@@ -42,7 +42,7 @@ function foldLine(line) {
   return lines.join('\r\n');
 }
 
-export function createMealCalendar({ meal, canteen, date }, now = new Date()) {
+function eventLines({ meal, canteen, date }, now) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       new Date(`${date}T12:00:00Z`).toISOString().slice(0, 10) !== date) {
     throw new RangeError('Ungültiges Veranstaltungsdatum');
@@ -51,29 +51,39 @@ export function createMealCalendar({ meal, canteen, date }, now = new Date()) {
   const location = [canteen.name, canteen.address].filter((value) => typeof value === 'string' && value.trim())
     .map((value) => value.trim()).join(', ');
   return [
+    'BEGIN:VEVENT',
+    `UID:${uid}@mensa`,
+    `DTSTAMP:${timestamp(now)}`,
+    `DTSTART:${berlinTimestamp(date, '17', '30')}`,
+    `DTEND:${berlinTimestamp(date, '18', '30')}`,
+    `SUMMARY:${escapeText(cleanMealName(meal) || 'Abendangebot')}`,
+    `LOCATION:${escapeText(location)}`,
+    'END:VEVENT'
+  ];
+}
+
+// One calendar file can hold several events, so the weekly view offers a single
+// download the visitor can import and then prune inside their calendar app.
+export function createCalendar(entries, now = new Date()) {
+  if (!Array.isArray(entries) || !entries.length) throw new RangeError('Keine Termine für den Kalender');
+  const events = entries.flatMap((entry) => eventLines(entry, now));
+  return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//mensa.//Tom-View//DE',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'BEGIN:VEVENT',
-    `UID:${uid}@mensa`,
-    `DTSTAMP:${timestamp(now)}`,
-    `DTSTART:${berlinTimestamp(date, '17', '30')}`,
-    `DTEND:${berlinTimestamp(date, '19', '00')}`,
-    `SUMMARY:${escapeText(cleanMealName(meal) || 'Abendangebot')}`,
-    `LOCATION:${escapeText(location)}`,
-    'END:VEVENT',
+    ...events,
     'END:VCALENDAR'
   ].map(foldLine).join('\r\n') + '\r\n';
 }
 
-export function downloadMealCalendar(entry) {
-  const blob = new Blob([createMealCalendar(entry)], { type: 'text/calendar;charset=utf-8' });
+export function downloadCalendar(entries, fileName) {
+  const blob = new Blob([createCalendar(entries)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `mensa-${entry.date}.ics`;
+  link.download = fileName;
   document.body.append(link);
   link.click();
   link.remove();

@@ -97,7 +97,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .tom-stream .meal-name{margin-bottom:10px}
 .tom-stream .meal-preview .meal-name{margin-bottom:10px}
 .tom-stream .meal-prices{padding-top:9px}
-.tom-stream.is-week .meal-calendar-button{margin-top:5px;min-height:34px;padding:6px 10px}
+.week-calendar-button{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:9px 14px;min-height:40px;border:1px solid var(--mint);border-radius:8px;background:var(--mint-soft);color:var(--ink);font-size:14px;font-weight:600;line-height:1.4}
+.week-calendar-button:hover{background:var(--mint);color:var(--on-mint)}
+.week-calendar-button svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .filter-panel>summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-height:44px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
 .filter-panel>summary::-webkit-details-marker{display:none}
 .filter-panel>summary:after{content:"⌄";margin-left:auto}
@@ -141,9 +143,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .meal-preview .meal-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.4;margin-bottom:8px}
 .meal-preview{cursor:pointer}
 .meal-preview:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
-.meal-calendar-button{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;margin-top:8px;padding:7px 11px;min-height:36px;border:1px solid var(--mint);border-radius:7px;background:var(--mint-soft);color:var(--ink);font-size:14px;font-weight:600;line-height:1.4;text-align:left}
-.meal-calendar-button:hover{background:var(--mint);color:var(--on-mint)}
-.meal-calendar-button svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .meal-prices{border-top:1px solid var(--line);padding-top:13px;display:flex;align-items:baseline;flex-wrap:wrap;gap:7px 14px;margin-top:auto}
 .selected-price{font-size:19px;letter-spacing:-.6px;font-weight:700}
 .price-label{font-size:14px;color:var(--muted);font-weight:400;letter-spacing:0;margin-left:5px}
@@ -203,8 +202,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   .meal-card .meal-name{font-size:15px}
   .meal-card .selected-price{font-size:17px}
   .meal-card .price-label,.meal-card .other-price{font-size:13px}
-  .meal-card .meal-calendar-button,.meal-card .meal-notes{font-size:13px}
+  .meal-card .meal-notes{font-size:13px}
   .meal-card .sold-out,.meal-card .no-photo span{font-size:13px}
+  .week-calendar-button{display:none}
   .message{padding:25px 17px}
   .meal-picker{padding:16px}
 }

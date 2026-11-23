@@ -1,6 +1,8 @@
 import { horizontalSwipe } from './swipe.js';
 import { isVeganMeal, isVegetarianMeal, mealTitleCodes, matchesMealFilters, cleanMealName, repeatedDishes, repeatedDishKey } from './meal-filters.js';
-import { downloadMealCalendar } from './calendar.js';
+import { downloadCalendar } from './calendar.js';
+
+const calendarIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 11h16m8 3v4m-2-2h4"/></svg>';
 
 const API = 'https://api.studentenwerk-dresden.de/openmensa/v2';
 // Always land on the meals instead of restoring the previous scroll position.
@@ -367,16 +369,16 @@ detailDialog.addEventListener('click', (event) => {
   if (!insideCard) detailDialog.close();
 });
 
-function showMealDetails(meal, calendarEntry) {
+function showMealDetails(meal) {
   const close = element('button', 'picker-close', '×');
   close.type = 'button';
   close.setAttribute('aria-label', 'Details schließen');
   close.addEventListener('click', () => detailDialog.close());
-  detailDialog.replaceChildren(close, mealCard(meal, { full: true, calendarEntry }));
+  detailDialog.replaceChildren(close, mealCard(meal, { full: true }));
   detailDialog.showModal();
 }
 
-function mealCard(meal, { full = false, calendarEntry, label = '' } = {}) {
+function mealCard(meal, { full = false, label = '' } = {}) {
   const card = element('article', full ? 'meal-card' : 'meal-card meal-preview');
   const photo = element('div', 'meal-photo');
   const notes = Array.isArray(meal.notes) ? meal.notes.filter((note) => typeof note === 'string') : [];
@@ -437,22 +439,12 @@ function mealCard(meal, { full = false, calendarEntry, label = '' } = {}) {
     card.addEventListener('keydown', (event) => {
       if (event.target !== card || (event.key !== 'Enter' && event.key !== ' ')) return;
       event.preventDefault();
-      showMealDetails(meal, calendarEntry);
+      showMealDetails(meal);
     });
     card.addEventListener('click', (event) => {
       if (event.target.closest('button,a,input,select,textarea,summary,details')) return;
-      showMealDetails(meal, calendarEntry);
+      showMealDetails(meal);
     });
-  }
-  if (calendarEntry) {
-    const calendar = element('button', 'meal-calendar-button');
-    calendar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 11h16m8 3v4m-2-2h4"/></svg>';
-    calendar.append(element('span', '', 'zum Kalender hinzufügen'));
-    calendar.type = 'button';
-    calendar.setAttribute('aria-label', `zum Kalender hinzufügen: ${cleanMealName(meal)}, am ${calendarEntry.date} von 17:30 bis 19:00 Uhr`);
-    calendar.title = '17:30–19:00 Uhr · Europe/Berlin · Kalendertermin (.ics) herunterladen';
-    calendar.addEventListener('click', () => downloadMealCalendar(calendarEntry));
-    content.append(calendar);
   }
   card.append(photo, content);
   return card;
@@ -501,7 +493,7 @@ function renderAdditiveOptions(meals) {
   updateFilterStatus();
 }
 
-function tomStream(entries, { weekly }) {
+function tomStream(entries, { weekly, weekStart }) {
   const section = element('section', `tom-stream${weekly ? ' is-week' : ''}`);
   const errors = entries.filter(({ result }) => result.error).length;
   if (errors) {
@@ -513,20 +505,31 @@ function tomStream(entries, { weekly }) {
     section.append(note);
   }
   const cards = [];
+  const calendarEntries = [];
   for (const { date, canteen, result } of entries) {
     if (result.error || !result.meals.length) continue;
     const label = weekly
       ? `${asDate(date).toLocaleDateString('de-DE',
           { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${canteen.name}`
       : canteen.name;
-    result.meals.forEach((meal) => cards.push(mealCard(meal, {
-      calendarEntry: weekly ? { meal, canteen, date } : undefined,
-      label
-    })));
+    result.meals.forEach((meal) => {
+      cards.push(mealCard(meal, { label }));
+      if (weekly) calendarEntries.push({ meal, canteen, date });
+    });
   }
   const grid = element('div', 'meal-grid');
   grid.append(...cards);
   section.append(grid);
+  if (weekly && calendarEntries.length) {
+    const calendar = element('button', 'week-calendar-button');
+    calendar.innerHTML = calendarIcon;
+    calendar.append(element('span', '', 'Woche zum Kalender hinzufügen'));
+    calendar.type = 'button';
+    calendar.setAttribute('aria-label', 'alle Termine dieser Woche als Kalenderdatei herunterladen');
+    calendar.title = '17:30–18:30 Uhr · Europe/Berlin · alle Termine als eine .ics-Datei';
+    calendar.addEventListener('click', () => downloadCalendar(calendarEntries, `mensa-${weekStart}.ics`));
+    section.append(calendar);
+  }
   if (!cards.length && !errors) {
     section.append(message(weekly || eveningOnly ? 'Keine passenden Abendangebote' : 'Keine passenden Mittagsgerichte',
       weekly
@@ -619,7 +622,7 @@ async function loadMenus() {
   });
   const entries = tasks.map((task, i) => ({ ...task, result: results[i] }));
   const available = entries.filter(({ result }) => result.error || result.meals.length);
-  container.replaceChildren(tomStream(available, { weekly }));
+  container.replaceChildren(tomStream(available, { weekly, weekStart: monday }));
   container.setAttribute('aria-busy', 'false');
   landOnMeals();
   const total = results.reduce((sum, result) => sum + result.meals.length, 0);
