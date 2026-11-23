@@ -137,7 +137,8 @@ try {
     'Landing page opens in the continuous Tom-View style');
   assert(Math.abs(doc().querySelector('.menu-area').getBoundingClientRect().top) <= 2,
     'Landing page starts at the meals, not the filters');
-  assert(!doc().querySelector('.meal-calendar-button'), 'Calendar buttons are limited to week mode');
+  assert(!doc().querySelector('.meal-calendar-button') && !doc().querySelector('.meal-select'),
+    'Calendar selection is limited to week mode');
   const dayLabels = [...doc().querySelectorAll('#menus .meal-label')];
   assert(dayLabels.length === 2 && dayLabels.map((label) => label.textContent).join(' ') === 'Selected A – Mittag Selected C – Mittag',
     'Day cards combine the cafeteria and station on one line');
@@ -179,10 +180,13 @@ try {
   const firstCalendar = doc().querySelector('#menus .meal-calendar-button');
   assert(!firstCalendar, 'Individual calendar buttons are gone');
   const weekCalendar = doc().querySelector('#menus .week-calendar-button');
-  assert(weekCalendar && weekCalendar.getAttribute('aria-label') === 'alle Termine dieser Woche als Kalenderdatei herunterladen',
-    'One calendar button announces the whole week');
-  assert(weekCalendar.textContent === 'Woche zum Kalender hinzufügen' && weekCalendar.querySelector('svg'), 'Weekly calendar button with calendar icon');
+  assert(weekCalendar && weekCalendar.getAttribute('aria-label') === '8 Termine als Kalenderdatei (.ics) herunterladen',
+    'One calendar button counts the whole week');
+  assert(weekCalendar.textContent === '8 Termine als Kalenderdatei (.ics) herunterladen' && weekCalendar.querySelector('svg'), 'Weekly calendar button with calendar icon and count');
   assert(weekCalendar.previousElementSibling?.classList.contains('meal-grid'), 'Weekly calendar button sits below the cards');
+  const selectBoxes = [...doc().querySelectorAll('#menus .meal-select')];
+  assert(selectBoxes.length === 8 && selectBoxes.every((box) => box.checked), 'Every weekly card is selected by default');
+  assert(selectBoxes.every((box) => /^Termin auswählen: /.test(box.getAttribute('aria-label'))), 'Checkboxes name their meal and date');
   weekCalendar.click();
   const imported = (await win().calendarBlob.text()).replace(/\r\n /g, '');
   assert(win().calendarDownloads.length === 1 && win().calendarDownloads[0].name === 'mensa-2026-12-28.ics', 'Download is a single file named for the Monday');
@@ -192,13 +196,43 @@ try {
   assert(imported.includes('LOCATION:Selected A\\, Campus\r\n'), 'Each event keeps its cafeteria');
   assert(imported.includes('DTSTART:20261228T163000Z\r\n') && imported.includes('DTEND:20261228T173000Z\r\n'), 'Weekly events use 17:30–18:30 Berlin');
   assert(imported.indexOf('DTSTART:20261228T163000Z') < imported.indexOf('DTSTART:20261229T163000Z'), 'Events follow the week order');
+
+  selectBoxes[0].click();
+  selectBoxes[1].click();
+  assert(!doc().querySelector('.picker-detail').open, 'Unticking a card does not open its details');
+  assert(weekCalendar.textContent === '6 Termine als Kalenderdatei (.ics) herunterladen' && !weekCalendar.disabled,
+    'The button counts only the ticked cards');
+  // A dietary toggle re-renders the very same eight cards.
+  doc().querySelector('#dietary-filter input[value="vegetarian"]').click();
+  await ready();
+  const weekCalendarAfter = doc().querySelector('#menus .week-calendar-button');
+  const boxesAfter = [...doc().querySelectorAll('#menus .meal-select')];
+  assert(boxesAfter.length === 8 && !boxesAfter[0].checked && !boxesAfter[1].checked && boxesAfter[2].checked,
+    'A re-render keeps unticked cards unticked');
+  assert(weekCalendarAfter.textContent === '6 Termine als Kalenderdatei (.ics) herunterladen',
+    'The ticked count survives a re-render');
+  weekCalendarAfter.click();
+  const subset = (await win().calendarBlob.text()).replace(/\r\n /g, '');
+  assert(win().calendarDownloads.length === 2, 'A second download replaces the calendar blob');
+  assert((subset.match(/\r\nBEGIN:VEVENT\r\n/g) || []).length === 6, 'Only ticked cards go into the file');
+  assert(!subset.includes('SUMMARY:2026-12-28 Abendangebot vegan\r\n') &&
+    !subset.includes('SUMMARY:2026-12-28 Abendangebot Fleisch\r\n'), 'Unticked meals are left out');
+  for (const box of boxesAfter) if (box.checked) box.click();
+  assert(weekCalendarAfter.disabled && weekCalendarAfter.textContent === '0 Termine als Kalenderdatei (.ics) herunterladen',
+    'The button is disabled and empty when nothing is ticked');
+  weekCalendarAfter.click();
+  assert(win().calendarDownloads.length === 2, 'An empty selection downloads nothing');
+  for (const box of boxesAfter) box.click();
+  assert(weekCalendarAfter.textContent === '8 Termine als Kalenderdatei (.ics) herunterladen', 'Reticking restores every card');
+  doc().querySelector('#dietary-filter input[value="vegetarian"]').click();
+  await ready();
   const previewCard = doc().querySelector('#menus .meal-preview');
   previewCard.focus();
   previewCard.dispatchEvent(new (win()).KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   const detailsDialog = doc().querySelector('.picker-detail');
   assert(detailsDialog.open && !detailsDialog.querySelector('.meal-calendar-button') && !detailsDialog.querySelector('.week-calendar-button'), 'Details dialog has no calendar button of its own');
   detailsDialog.querySelector('.picker-close').click();
-  pass('A single weekly calendar download replaces the per-card calendar buttons');
+  pass('A single weekly calendar file contains exactly the ticked cards, and the selection survives a re-render');
   frame.width = 390;
   await ready();
 
@@ -312,12 +346,14 @@ try {
     const content = doc().querySelector('.meal-content');
     assert(content.scrollHeight <= content.clientHeight + 1, 'Week-mode card content does not overflow at ' + width);
     const weekCalendar = doc().querySelector('#menus .week-calendar-button');
+    const selectBox = doc().querySelector('#menus .meal-select');
     if (mobile) {
-      assert(win().getComputedStyle(weekCalendar).display === 'none', 'Weekly calendar button is hidden on phones at ' + width);
+      assert(win().getComputedStyle(weekCalendar).display === 'none' && win().getComputedStyle(selectBox).display === 'none',
+        'Weekly calendar button and card selection are hidden on phones at ' + width);
     } else {
-      assert(win().getComputedStyle(weekCalendar).display === 'inline-flex' &&
+      assert(win().getComputedStyle(weekCalendar).display === 'inline-flex' && win().getComputedStyle(selectBox).display !== 'none' &&
         weekCalendar.getBoundingClientRect().top >= doc().querySelector('#menus .meal-grid').getBoundingClientRect().bottom &&
-        weekCalendar.getBoundingClientRect().right <= width, 'Weekly calendar button stays below the cards at ' + width);
+        weekCalendar.getBoundingClientRect().right <= width, 'Weekly calendar button and card selection stay visible below the cards at ' + width);
     }
     layoutSwitch.click();
     await ready();

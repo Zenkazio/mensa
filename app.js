@@ -3,6 +3,10 @@ import { isVeganMeal, isVegetarianMeal, mealTitleCodes, matchesMealFilters, clea
 import { downloadCalendar } from './calendar.js';
 
 const calendarIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4m8-4v4M4 11h16m8 3v4m-2-2h4"/></svg>';
+// Cards stay selected unless the visitor unticks them; the keys survive a
+// re-render (price change, filter change) but never leave the page.
+const deselectedCalendar = new Set();
+const calendarKey = (canteen, date, meal) => `${canteen.id}/${date}/${meal.id ?? cleanMealName(meal)}`;
 
 const API = 'https://api.studentenwerk-dresden.de/openmensa/v2';
 // Always land on the meals instead of restoring the previous scroll position.
@@ -513,8 +517,21 @@ function tomStream(entries, { weekly, weekStart }) {
           { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })} · ${canteen.name}`
       : canteen.name;
     result.meals.forEach((meal) => {
-      cards.push(mealCard(meal, { label }));
-      if (weekly) calendarEntries.push({ meal, canteen, date });
+      const card = mealCard(meal, { label });
+      cards.push(card);
+      if (!weekly) return;
+      const key = calendarKey(canteen, date, meal);
+      calendarEntries.push({ key, meal, canteen, date });
+      const select = element('input', 'meal-select');
+      select.type = 'checkbox';
+      select.checked = !deselectedCalendar.has(key);
+      select.setAttribute('aria-label', `Termin auswählen: ${cleanMealName(meal) || 'Gericht'}, ${label}`);
+      select.title = 'diesen Termin in die Kalenderdatei aufnehmen';
+      select.addEventListener('change', () => {
+        select.checked ? deselectedCalendar.delete(key) : deselectedCalendar.add(key);
+        updateWeekCalendarButton(section);
+      });
+      card.querySelector('.meal-photo').append(select);
     });
   }
   const grid = element('div', 'meal-grid');
@@ -523,12 +540,15 @@ function tomStream(entries, { weekly, weekStart }) {
   if (weekly && calendarEntries.length) {
     const calendar = element('button', 'week-calendar-button');
     calendar.innerHTML = calendarIcon;
-    calendar.append(element('span', '', 'Woche zum Kalender hinzufügen'));
+    calendar.append(element('span'));
     calendar.type = 'button';
-    calendar.setAttribute('aria-label', 'alle Termine dieser Woche als Kalenderdatei herunterladen');
-    calendar.title = '17:30–18:30 Uhr · Europe/Berlin · alle Termine als eine .ics-Datei';
-    calendar.addEventListener('click', () => downloadCalendar(calendarEntries, `mensa-${weekStart}.ics`));
+    calendar.title = '17:30–18:30 Uhr · Europe/Berlin · ausgewählte Termine als eine .ics-Datei';
+    calendar.addEventListener('click', () => {
+      const chosen = calendarEntries.filter((entry) => !deselectedCalendar.has(entry.key));
+      if (chosen.length) downloadCalendar(chosen, `mensa-${weekStart}.ics`);
+    });
     section.append(calendar);
+    updateWeekCalendarButton(section);
   }
   if (!cards.length && !errors) {
     section.append(message(weekly || eveningOnly ? 'Keine passenden Abendangebote' : 'Keine passenden Mittagsgerichte',
@@ -537,6 +557,18 @@ function tomStream(entries, { weekly, weekStart }) {
         : 'Für die ausgewählten Mensen und diesen Tag sind keine passenden Gerichte veröffentlicht. Ändere die Filter oder die Mensa-Auswahl.'));
   }
   return section;
+}
+
+function updateWeekCalendarButton(section) {
+  const button = section.querySelector('.week-calendar-button');
+  if (!button) return;
+  const count = section.querySelectorAll('.meal-select:checked').length;
+  const label = count === 1
+    ? '1 Termin als Kalenderdatei (.ics) herunterladen'
+    : `${count} Termine als Kalenderdatei (.ics) herunterladen`;
+  button.disabled = count === 0;
+  button.querySelector('span').textContent = label;
+  button.setAttribute('aria-label', label);
 }
 
 let landOnMealsPending = true;

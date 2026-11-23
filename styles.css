@@ -100,6 +100,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 .week-calendar-button{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:9px 14px;min-height:40px;border:1px solid var(--mint);border-radius:8px;background:var(--mint-soft);color:var(--ink);font-size:14px;font-weight:600;line-height:1.4}
 .week-calendar-button:hover{background:var(--mint);color:var(--on-mint)}
 .week-calendar-button svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.meal-select{position:absolute;z-index:2;top:6px;right:6px;width:22px;height:22px;margin:0;accent-color:var(--accent);cursor:pointer;filter:drop-shadow(0 1px 3px #00000080)}
 .filter-panel>summary{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-height:44px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;list-style:none}
 .filter-panel>summary::-webkit-details-marker{display:none}
 .filter-panel>summary:after{content:"⌄";margin-left:auto}
@@ -204,7 +205,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   .meal-card .price-label,.meal-card .other-price{font-size:13px}
   .meal-card .meal-notes{font-size:13px}
   .meal-card .sold-out,.meal-card .no-photo span{font-size:13px}
-  .week-calendar-button{display:none}
+  .week-calendar-button,.meal-select{display:none}
   .message{padding:25px 17px}
   .meal-picker{padding:16px}
 }
